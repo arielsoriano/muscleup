@@ -1,13 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-  <rect width="512" height="512" rx="115" fill="#000000"/>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14171C"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </linearGradient>
+    <radialGradient id="voltGlow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#CCFF00" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#CCFF00" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="voltMain" x1="120" y1="120" x2="392" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E4FF66"/>
+      <stop offset="100%" stop-color="#B0E300"/>
+    </linearGradient>
+  </defs>
 
-  <g transform="translate(256, 256) rotate(45)" fill="#CCFF00">
-    <rect x="-25" y="-10" width="50" height="260" />
-    
-    <rect x="-75" y="-50" width="150" height="40" />
-    
-    <rect x="-115" y="-90" width="230" height="40" />
-    
-    <rect x="-75" y="-130" width="150" height="40" />
+  <!-- App Icon Background -->
+  <rect width="512" height="512" rx="115" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="256" r="220" fill="url(#voltGlow)"/>
+
+  <!-- Option 2: Symmetric 45° Pro Dumbbell -->
+  <g transform="translate(256, 256) rotate(45)">
+    <!-- Center Grip -->
+    <rect x="-16" y="-128" width="32" height="256" rx="10" fill="url(#voltMain)" opacity="0.88"/>
+    <!-- Top Plates -->
+    <rect x="-92" y="-114" width="184" height="36" rx="12" fill="url(#voltMain)"/>
+    <rect x="-64" y="-162" width="128" height="34" rx="11" fill="url(#voltMain)"/>
+    <rect x="-30" y="-202" width="60" height="24" rx="10" fill="url(#voltMain)" opacity="0.92"/>
+    <!-- Bottom Plates -->
+    <rect x="-92" y="78" width="184" height="36" rx="12" fill="url(#voltMain)"/>
+    <rect x="-64" y="128" width="128" height="34" rx="11" fill="url(#voltMain)"/>
+    <rect x="-30" y="178" width="60" height="24" rx="10" fill="url(#voltMain)" opacity="0.92"/>
   </g>
 </svg>
