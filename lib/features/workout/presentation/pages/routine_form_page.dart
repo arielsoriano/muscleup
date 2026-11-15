@@ -128,23 +128,54 @@ class _RoutineFormPageContentState extends State<_RoutineFormPageContent> {
   Widget _buildFormContent(BuildContext context, RoutineFormState state) {
     final routine = state.routine;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildRoutineNameField(context, routine),
-          const SizedBox(height: 24),
-          BlocBuilder<RoutineFormCubit, RoutineFormState>(
-            builder: (context, state) {
-              return _buildExercisesList(context, state.routine);
-            },
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          sliver: SliverToBoxAdapter(
+            child: _buildRoutineNameField(context, routine),
           ),
-          const SizedBox(height: 16),
-          _buildAddExerciseButton(context),
-          const SizedBox(height: 80),
-        ],
-      ),
+        ),
+        if (routine.exercises.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: _buildEmptyExercisesState(context),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverReorderableList(
+              itemCount: routine.exercises.length,
+              onReorder: (oldIndex, newIndex) {
+                context
+                    .read<RoutineFormCubit>()
+                    .reorderExercises(oldIndex, newIndex);
+              },
+              proxyDecorator: (child, index, animation) {
+                return Material(
+                  color: Colors.transparent,
+                  child: child,
+                );
+              },
+              itemBuilder: (context, index) {
+                final exercise = routine.exercises[index];
+                return _ExerciseFormItem(
+                  key: ValueKey(exercise.id),
+                  exercise: exercise,
+                  index: index,
+                );
+              },
+            ),
+          ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          sliver: SliverToBoxAdapter(
+            child: _buildAddExerciseButton(context),
+          ),
+        ),
+      ],
     );
   }
 
@@ -177,21 +208,6 @@ class _RoutineFormPageContentState extends State<_RoutineFormPageContent> {
       ),
       textCapitalization: TextCapitalization.sentences,
       onChanged: (value) => context.read<RoutineFormCubit>().updateName(value),
-    );
-  }
-
-  Widget _buildExercisesList(BuildContext context, WorkoutRoutine routine) {
-    if (routine.exercises.isEmpty) {
-      return _buildEmptyExercisesState(context);
-    }
-
-    return Column(
-      children: routine.exercises.map((exercise) {
-        return _ExerciseFormItem(
-          key: ValueKey(exercise.id),
-          exercise: exercise,
-        );
-      }).toList(),
     );
   }
 
@@ -273,10 +289,12 @@ class _RoutineFormPageContentState extends State<_RoutineFormPageContent> {
 class _ExerciseFormItem extends StatefulWidget {
   const _ExerciseFormItem({
     required this.exercise,
+    required this.index,
     super.key,
   });
 
   final WorkoutExercise exercise;
+  final int index;
 
   @override
   State<_ExerciseFormItem> createState() => _ExerciseFormItemState();
@@ -382,6 +400,13 @@ class _ExerciseFormItemState extends State<_ExerciseFormItem> {
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () => _showDeleteExerciseConfirmation(context),
+                ),
+                ReorderableDragStartListener(
+                  index: widget.index,
+                  child: const Padding(
+                    padding: EdgeInsets.only(left: 4),
+                    child: Icon(Icons.drag_handle_rounded),
+                  ),
                 ),
               ],
             ),

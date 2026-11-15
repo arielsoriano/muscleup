@@ -255,9 +255,25 @@ class _RoutinesPageContent extends StatelessWidget {
                     key: ValueKey('routine-${routine.id}'),
                     margin: const EdgeInsets.only(bottom: 12),
                     child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
                       title: Row(
                         children: [
-                          Expanded(child: Text(routine.name)),
+                          Expanded(
+                            child: Text(
+                              routine.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
                           if (isEmptyRoutine)
                             Chip(
                               label: Text(
@@ -272,6 +288,11 @@ class _RoutinesPageContent extends StatelessWidget {
                       ),
                       subtitle: Text(
                         '${routine.exercises.length} ${context.l10n.exercises}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

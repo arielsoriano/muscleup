@@ -103,6 +103,28 @@ class RoutineFormCubit extends Cubit<RoutineFormState> {
     );
   }
 
+  void reorderExercises(int oldIndex, int newIndex) {
+    final currentRoutine = state.routine;
+    final exercises = List<WorkoutExercise>.from(currentRoutine.exercises);
+    if (oldIndex < 0 || oldIndex >= exercises.length) return;
+    if (newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+    if (newIndex < 0 || newIndex >= exercises.length) return;
+    if (oldIndex == newIndex) return;
+
+    final moved = exercises.removeAt(oldIndex);
+    exercises.insert(newIndex, moved);
+    final reorderedExercises = _reorderList(exercises);
+
+    emit(
+      RoutineFormState.editing(
+        routine: currentRoutine.copyWith(exercises: reorderedExercises),
+        isNew: state.isNew,
+      ),
+    );
+  }
+
   void updateExercise(
     String exerciseId, {
     String? name,

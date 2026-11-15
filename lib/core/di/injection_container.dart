@@ -247,6 +247,7 @@ Future<void> _initializePresentation() async {
       watchRoutinesUseCase: serviceLocator(),
       watchSessionsUseCase: serviceLocator(),
       deleteSessionUseCase: serviceLocator(),
+      updateRoutineOrderUseCase: serviceLocator(),
     ),
   );
 

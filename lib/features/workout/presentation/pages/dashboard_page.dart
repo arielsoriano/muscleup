@@ -379,33 +379,71 @@ class _TodayTab extends StatelessWidget {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      children: [
+    return CustomScrollView(
+      slivers: [
         if (activeSessions.isNotEmpty) ...[
-          _TodaySectionHeader(
-            icon: Icons.play_circle_outline_rounded,
-            label: context.l10n.inProgress,
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: _TodaySectionHeader(
+                icon: Icons.play_circle_outline_rounded,
+                label: context.l10n.inProgress,
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          ...activeSessions.map(
-            (session) => _ActiveSessionCard(session: session),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (routines.isNotEmpty) ...[
-          _TodaySectionHeader(
-            icon: Icons.fitness_center_rounded,
-            label: context.l10n.startWorkout,
-          ),
-          const SizedBox(height: 8),
-          ...routines.map(
-            (routine) => _StartRoutineCard(
-              routine: routine,
-              onTap: () => _startRoutine(context, routine),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList.builder(
+              itemCount: activeSessions.length,
+              itemBuilder: (context, index) => _ActiveSessionCard(
+                session: activeSessions[index],
+              ),
             ),
           ),
         ],
+        if (routines.isNotEmpty) ...[
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              activeSessions.isNotEmpty ? 4 : 16,
+              16,
+              8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: _TodaySectionHeader(
+                icon: Icons.fitness_center_rounded,
+                label: context.l10n.startWorkout,
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverReorderableList(
+              itemCount: routines.length,
+              onReorder: (oldIndex, newIndex) {
+                context
+                    .read<DashboardCubit>()
+                    .reorderRoutines(oldIndex, newIndex);
+              },
+              proxyDecorator: (child, index, animation) {
+                return Material(
+                  color: Colors.transparent,
+                  child: child,
+                );
+              },
+              itemBuilder: (context, index) {
+                final routine = routines[index];
+                return _StartRoutineCard(
+                  key: ValueKey('today-routine-${routine.id}'),
+                  routine: routine,
+                  dragIndex: index,
+                  onTap: () => _startRoutine(context, routine),
+                );
+              },
+            ),
+          ),
+        ],
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],
     );
   }
@@ -439,9 +477,15 @@ class _TodaySectionHeader extends StatelessWidget {
 }
 
 class _StartRoutineCard extends StatelessWidget {
-  const _StartRoutineCard({required this.routine, required this.onTap});
+  const _StartRoutineCard({
+    required this.routine,
+    required this.dragIndex,
+    required this.onTap,
+    super.key,
+  });
 
   final WorkoutRoutine routine;
+  final int dragIndex;
   final VoidCallback onTap;
 
   @override
@@ -503,6 +547,17 @@ class _StartRoutineCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ReorderableDragStartListener(
+                index: dragIndex,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.drag_handle_rounded,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],

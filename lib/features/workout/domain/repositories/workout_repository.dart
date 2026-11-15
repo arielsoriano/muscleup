@@ -16,6 +16,11 @@ abstract class WorkoutRepository {
     List<WorkoutRoutine> routines,
   );
 
+  Future<Either<Failure, void>> updateExerciseOrder(
+    String routineId,
+    List<WorkoutExercise> exercises,
+  );
+
   Stream<Either<Failure, List<WorkoutSession>>> watchSessions();
 
   Future<Either<Failure, WorkoutSession>> getSessionById(String sessionId);

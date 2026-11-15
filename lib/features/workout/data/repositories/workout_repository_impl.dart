@@ -403,6 +403,54 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, void>> updateExerciseOrder(
+    String routineId,
+    List<WorkoutExercise> exercises,
+  ) async {
+    try {
+      await database.transaction(() async {
+        final now = DateTime.now();
+        for (var index = 0; index < exercises.length; index++) {
+          final exercise = exercises[index];
+          await (database.update(database.exercises)
+                ..where((row) => row.id.equals(exercise.id))
+                ..where((row) => row.routineId.equals(routineId)))
+              .write(
+            ExercisesCompanion(
+              sortOrder: Value(index),
+              updatedAt: Value(now),
+              syncStatus: const Value(SyncStatus.pending),
+              remoteVersion: const Value(0),
+            ),
+          );
+
+          await _enqueueOutboxChange(
+            entityType: 'exercise',
+            entityId: exercise.id,
+            operation: 'update',
+            payload: {
+              'id': exercise.id,
+              'routineId': routineId,
+              'name': exercise.name,
+              'canonicalName': exercise.canonicalName,
+              'notes': exercise.notes,
+              'restTimeSeconds': exercise.restTimeSeconds,
+              'sortOrder': index,
+            },
+            createdAt: now,
+          );
+        }
+      });
+
+      _scheduleAutoSync();
+
+      return const Either<Failure, void>.right(null);
+    } catch (e) {
+      return Either<Failure, void>.left(DatabaseFailure(e.toString()));
+    }
+  }
+
                   @override
                   Stream<Either<Failure, List<WorkoutSession>>> watchSessions() {
                     try {

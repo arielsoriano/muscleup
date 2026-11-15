@@ -6,6 +6,7 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/entities/workout_entities.dart';
 import '../../domain/usecases/delete_session_usecase.dart';
+import '../../domain/usecases/update_routine_order_usecase.dart';
 import '../../domain/usecases/watch_routines_usecase.dart';
 import '../../domain/usecases/watch_sessions_usecase.dart';
 import 'dashboard_state.dart';
@@ -15,9 +16,11 @@ class DashboardCubit extends Cubit<DashboardState> {
     required WatchRoutinesUseCase watchRoutinesUseCase,
     required WatchSessionsUseCase watchSessionsUseCase,
     required DeleteSessionUseCase deleteSessionUseCase,
+    required UpdateRoutineOrderUseCase updateRoutineOrderUseCase,
   })  : _watchRoutinesUseCase = watchRoutinesUseCase,
         _watchSessionsUseCase = watchSessionsUseCase,
         _deleteSessionUseCase = deleteSessionUseCase,
+        _updateRoutineOrderUseCase = updateRoutineOrderUseCase,
         super(DashboardState.initial(selectedDate: DateTime.now())) {
     _init();
   }
@@ -25,6 +28,7 @@ class DashboardCubit extends Cubit<DashboardState> {
   final WatchRoutinesUseCase _watchRoutinesUseCase;
   final WatchSessionsUseCase _watchSessionsUseCase;
   final DeleteSessionUseCase _deleteSessionUseCase;
+  final UpdateRoutineOrderUseCase _updateRoutineOrderUseCase;
   StreamSubscription? _routinesSubscription;
   StreamSubscription? _sessionsSubscription;
   List<WorkoutSession> _allSessions = [];
@@ -143,6 +147,53 @@ class DashboardCubit extends Cubit<DashboardState> {
           sessions: state.sessions,
           activeSessions: state.activeSessions,
           completedSessions: state.completedSessions,
+          routines: state.routines,
+        ),
+      ),
+      (_) {},
+    );
+  }
+
+  Future<void> reorderRoutines(int oldIndex, int newIndex) async {
+    final routines = List<WorkoutRoutine>.from(state.routines);
+    if (oldIndex < 0 || oldIndex >= routines.length) return;
+    if (newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+    if (newIndex < 0 || newIndex >= routines.length) return;
+    if (oldIndex == newIndex) return;
+
+    final moved = routines.removeAt(oldIndex);
+    routines.insert(newIndex, moved);
+    final normalized = List<WorkoutRoutine>.generate(
+      routines.length,
+      (index) => routines[index].copyWith(sortOrder: index),
+    );
+
+    emit(
+      DashboardState.success(
+        selectedDate: state.selectedDate,
+        sessions: state.sessions,
+        activeSessions: state.activeSessions,
+        completedSessions: state.completedSessions,
+        allCompletedSessions: state.allCompletedSessions,
+        routines: normalized,
+      ),
+    );
+
+    final result = await _updateRoutineOrderUseCase(
+      UpdateRoutineOrderParams(routines: normalized),
+    );
+
+    result.fold(
+      (failure) => emit(
+        DashboardState.error(
+          selectedDate: state.selectedDate,
+          message: _mapFailureToMessage(failure),
+          sessions: state.sessions,
+          activeSessions: state.activeSessions,
+          completedSessions: state.completedSessions,
+          allCompletedSessions: state.allCompletedSessions,
           routines: state.routines,
         ),
       ),

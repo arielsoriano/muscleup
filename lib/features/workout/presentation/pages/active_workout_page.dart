@@ -126,7 +126,6 @@ class _ActiveWorkoutPageContent extends StatefulWidget {
 
 class _ActiveWorkoutPageContentState extends State<_ActiveWorkoutPageContent> {
   bool _showCompletedExercises = false;
-  static const _sectionAnimationDuration = Duration(milliseconds: 240);
   static const _exerciseAnimationDuration = Duration(milliseconds: 260);
 
   String _translateErrorMessage(BuildContext context, String messageKey) {
@@ -351,82 +350,99 @@ class _ActiveWorkoutPageContentState extends State<_ActiveWorkoutPageContent> {
     final completedItems =
         items.where((item) => item.isCompleted).toList(growable: false);
 
-    final widgets = <Widget>[
-      _buildSectionHeader(
-        context,
-        icon: Icons.pending_actions_rounded,
-        label: context.l10n.pendingExercises,
-        count: pendingItems.length,
-      ),
-      const SizedBox(height: 8),
-      ...pendingItems.map(
-        (item) => _buildAnimatedExerciseSection(
-          context,
-          item.exercise,
-          item.logs,
-          isViewingHistory,
-          isExerciseCompleted: false,
-        ),
-      ),
-    ];
-
-    if (completedItems.isNotEmpty) {
-      widgets.addAll([
-        const SizedBox(height: 4),
-        _buildCompletedSectionHeader(
-          context,
-          count: completedItems.length,
-          onToggle: () {
-            setState(() {
-              _showCompletedExercises = !_showCompletedExercises;
-            });
-          },
-        ),
-        const SizedBox(height: 8),
-      ]);
-
-      widgets.add(
-        AnimatedSwitcher(
-          duration: _sectionAnimationDuration,
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
-            final offsetAnimation = Tween<Offset>(
-              begin: const Offset(0, -0.03),
-              end: Offset.zero,
-            ).animate(animation);
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: offsetAnimation,
-                child: child,
-              ),
-            );
-          },
-          child: _showCompletedExercises
-              ? Column(
-                  key: const ValueKey('completed-visible'),
-                  children: completedItems
-                      .map(
-                        (item) => _buildAnimatedExerciseSection(
-                          context,
-                          item.exercise,
-                          item.logs,
-                          isViewingHistory,
-                          isExerciseCompleted: true,
-                        ),
-                      )
-                      .toList(growable: false),
-                )
-              : const SizedBox.shrink(key: ValueKey('completed-hidden')),
-        ),
-      );
-    }
-
-    return ListView(
+    return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.all(16),
-      children: widgets,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          sliver: SliverToBoxAdapter(
+            child: _buildSectionHeader(
+              context,
+              icon: Icons.pending_actions_rounded,
+              label: context.l10n.pendingExercises,
+              count: pendingItems.length,
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverReorderableList(
+            itemCount: pendingItems.length,
+            onReorder: (oldIndex, newIndex) {
+              context
+                  .read<ActiveWorkoutCubit>()
+                  .reorderExercises(oldIndex, newIndex);
+            },
+            proxyDecorator: (child, index, animation) {
+              return Material(
+                color: Colors.transparent,
+                child: child,
+              );
+            },
+            itemBuilder: (context, index) {
+              final item = pendingItems[index];
+              return _buildAnimatedExerciseSection(
+                context,
+                item.exercise,
+                item.logs,
+                isViewingHistory,
+                isExerciseCompleted: false,
+                dragIndex: index,
+                key: ValueKey('pending-${item.exercise.id}'),
+              );
+            },
+          ),
+        ),
+        if (completedItems.isNotEmpty) ...[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: _buildCompletedSectionHeader(
+                context,
+                count: completedItems.length,
+                onToggle: () {
+                  setState(() {
+                    _showCompletedExercises = !_showCompletedExercises;
+                  });
+                },
+              ),
+            ),
+          ),
+          if (_showCompletedExercises)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverReorderableList(
+                itemCount: completedItems.length,
+                onReorder: (oldIndex, newIndex) {
+                  context.read<ActiveWorkoutCubit>().reorderExercises(
+                        oldIndex,
+                        newIndex,
+                        isCompletedSection: true,
+                      );
+                },
+                proxyDecorator: (child, index, animation) {
+                  return Material(
+                    color: Colors.transparent,
+                    child: child,
+                  );
+                },
+                itemBuilder: (context, index) {
+                  final item = completedItems[index];
+                  return _buildAnimatedExerciseSection(
+                    context,
+                    item.exercise,
+                    item.logs,
+                    isViewingHistory,
+                    isExerciseCompleted: true,
+                    dragIndex: index,
+                    key: ValueKey('completed-${item.exercise.id}'),
+                  );
+                },
+              ),
+            ),
+        ],
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+      ],
     );
   }
 
@@ -436,8 +452,11 @@ class _ActiveWorkoutPageContentState extends State<_ActiveWorkoutPageContent> {
     List<SetLog> exerciseLogs,
     bool isViewingHistory, {
     required bool isExerciseCompleted,
+    int? dragIndex,
+    Key? key,
   }) {
     return AnimatedSize(
+      key: key,
       duration: _exerciseAnimationDuration,
       curve: Curves.easeOutCubic,
       child: TweenAnimationBuilder<double>(
@@ -460,6 +479,7 @@ class _ActiveWorkoutPageContentState extends State<_ActiveWorkoutPageContent> {
           exerciseLogs,
           isViewingHistory,
           isExerciseCompleted: isExerciseCompleted,
+          dragIndex: dragIndex,
         ),
       ),
     );
@@ -553,11 +573,10 @@ class _ActiveWorkoutPageContentState extends State<_ActiveWorkoutPageContent> {
     BuildContext context,
     WorkoutExercise exercise,
     List<SetLog> exerciseLogs,
-    bool isViewingHistory,
-    {
+    bool isViewingHistory, {
     required bool isExerciseCompleted,
-    }
-  ) {
+    int? dragIndex,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -640,6 +659,19 @@ class _ActiveWorkoutPageContentState extends State<_ActiveWorkoutPageContent> {
                       ),
                     ),
                   ),
+                if (!isViewingHistory && dragIndex != null) ...[
+                  const SizedBox(width: 8),
+                  ReorderableDragStartListener(
+                    index: dragIndex,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.drag_handle_rounded,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
             if (exercise.notes != null && exercise.notes!.isNotEmpty) ...[

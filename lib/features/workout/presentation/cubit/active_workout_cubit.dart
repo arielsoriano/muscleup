@@ -392,6 +392,65 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     );
   }
 
+  Future<void> reorderExercises(
+    int oldIndex,
+    int newIndex, {
+    bool isCompletedSection = false,
+  }) async {
+    await state.mapOrNull(
+      tracking: (trackingState) async {
+        if (trackingState.isViewingHistory) {
+          return;
+        }
+
+        bool isExerciseCompleted(WorkoutExercise exercise) {
+          final exerciseLogs = trackingState.setLogs
+              .where((log) => log.workoutExerciseId == exercise.id)
+              .toList();
+          return exerciseLogs.isNotEmpty &&
+              exerciseLogs.every((log) => log.isCompleted);
+        }
+
+        final sectionExercises = trackingState.routine.exercises
+            .where((exercise) => isExerciseCompleted(exercise) == isCompletedSection)
+            .toList();
+
+        if (oldIndex < 0 || oldIndex >= sectionExercises.length) return;
+        if (newIndex > oldIndex) {
+          newIndex -= 1;
+        }
+        if (newIndex < 0 || newIndex >= sectionExercises.length) return;
+        if (oldIndex == newIndex) return;
+
+        final moved = sectionExercises.removeAt(oldIndex);
+        sectionExercises.insert(newIndex, moved);
+
+        var sectionCursor = 0;
+        final mergedExercises = trackingState.routine.exercises.map((exercise) {
+          if (isExerciseCompleted(exercise) == isCompletedSection) {
+            return sectionExercises[sectionCursor++];
+          }
+          return exercise;
+        }).toList();
+
+        final normalizedExercises = List<WorkoutExercise>.generate(
+          mergedExercises.length,
+          (index) => mergedExercises[index].copyWith(sortOrder: index),
+        );
+
+        final updatedRoutine =
+            trackingState.routine.copyWith(exercises: normalizedExercises);
+
+        emit(trackingState.copyWith(routine: updatedRoutine));
+
+        await _repository.updateExerciseOrder(
+          trackingState.routine.id,
+          normalizedExercises,
+        );
+      },
+    );
+  }
+
   Future<String?> saveSetAsRoutineTarget(SetLog log) async {
     final currentState = state;
 
