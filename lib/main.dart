@@ -73,8 +73,8 @@ class _StartupSplashScreen extends StatelessWidget {
       color: Colors.black,
       child: Center(
         child: SizedBox(
-          width: 220,
-          height: 220,
+          width: 260,
+          height: 260,
           child: SvgPicture.asset(
             _assetPath,
             fit: BoxFit.contain,

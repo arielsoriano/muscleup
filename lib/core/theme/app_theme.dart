@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 enum AppSkin {
   volt,
@@ -121,34 +124,48 @@ class AppTheme {
         ? const Color(0xFF333333)
         : const Color(0xFFD0D6E0);
 
-    final baseTextTheme = ThemeData(brightness: brightness).textTheme.apply(
-      fontFamily: 'monospace',
-    );
+    final rawTextTheme = ThemeData(brightness: brightness).textTheme;
+    final baseTextTheme = Platform.environment.containsKey('FLUTTER_TEST')
+        ? rawTextTheme
+        : GoogleFonts.plusJakartaSansTextTheme(rawTextTheme);
+    final mutedSurfaceText = onSurface.withValues(alpha: 0.72);
 
     final textTheme = baseTextTheme.copyWith(
-      bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+      headlineSmall: baseTextTheme.headlineSmall?.copyWith(
         color: onSurface,
         fontWeight: FontWeight.w700,
-      ),
-      bodyMedium: baseTextTheme.bodyMedium?.copyWith(
-        color: onSurface,
-        fontWeight: FontWeight.w700,
-      ),
-      bodySmall: baseTextTheme.bodySmall?.copyWith(
-        color: onSurface,
-        fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
       ),
       titleLarge: baseTextTheme.titleLarge?.copyWith(
         color: onSurface,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
       ),
       titleMedium: baseTextTheme.titleMedium?.copyWith(
         color: onSurface,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.15,
       ),
-      headlineSmall: baseTextTheme.headlineSmall?.copyWith(
+      titleSmall: baseTextTheme.titleSmall?.copyWith(
         color: onSurface,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+      ),
+      bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+        color: onSurface,
+        fontWeight: FontWeight.w500,
+      ),
+      bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+        color: onSurface,
+        fontWeight: FontWeight.w400,
+      ),
+      bodySmall: baseTextTheme.bodySmall?.copyWith(
+        color: mutedSurfaceText,
+        fontWeight: FontWeight.w500,
+      ),
+      labelLarge: baseTextTheme.labelLarge?.copyWith(
+        color: onSurface,
+        fontWeight: FontWeight.w600,
       ),
     );
 
@@ -180,13 +197,16 @@ class AppTheme {
         foregroundColor: onSurface,
         centerTitle: true,
         elevation: 0,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
       textTheme: textTheme,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: accent,
           foregroundColor: onAccent,
-          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(buttonBorderRadiusRounded),
           ),
@@ -196,7 +216,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: accent,
           foregroundColor: onAccent,
-          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(buttonBorderRadiusRounded),
           ),
@@ -212,18 +232,22 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: cardElevationLow,
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusLarge),
+          side: BorderSide(color: borderColor.withValues(alpha: 0.7)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surface,
-        labelStyle: TextStyle(color: onSurface, fontWeight: FontWeight.w700),
-        hintStyle: TextStyle(
-          color: onSurface.withValues(alpha: 0.65),
+        labelStyle: textTheme.bodyMedium?.copyWith(
+          color: onSurface,
           fontWeight: FontWeight.w600,
+        ),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: onSurface.withValues(alpha: 0.55),
+          fontWeight: FontWeight.w400,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(inputBorderRadiusRounded),
@@ -241,9 +265,9 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: accent,
-        contentTextStyle: TextStyle(
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: onAccent,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(12)),
